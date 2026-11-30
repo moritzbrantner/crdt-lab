@@ -659,8 +659,9 @@ impl DeterministicRng {
 
     fn next_index(&mut self, upper_exclusive: usize) -> usize {
         debug_assert!(upper_exclusive > 0);
-        let upper = u64::try_from(upper_exclusive).expect("usize must fit into u64");
-        usize::try_from(self.next_u64() % upper).expect("bounded random index must fit usize")
+        // Lossless: usize is at most 64 bits, and the remainder is below `upper_exclusive`.
+        let upper = upper_exclusive as u64;
+        (self.next_u64() % upper) as usize
     }
 }
 
