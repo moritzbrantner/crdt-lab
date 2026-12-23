@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
-import { Costs } from "../../components/costs";
+import { Benchmarks } from "../../components/benchmarks";
 
 export const metadata: Metadata = {
-  title: "Costs",
+  title: "Benchmarks",
   description: "What two list algorithms store and send to keep the same order.",
 };
 
 export default function Page() {
-  return <Costs />;
+  return <Benchmarks />;
 }

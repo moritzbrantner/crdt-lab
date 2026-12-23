@@ -48,3 +48,23 @@ test("the page links to the other labs", async ({ page }) => {
     page.getByRole("dialog", { name: "Labs" }).getByRole("link", { name: /Cloth Lab/ }),
   ).toHaveAttribute("href", "https://moritzbrantner.github.io/cloth-lab/");
 });
+
+test("the benchmarks read out both algorithms at a chosen size", async ({ page }) => {
+  await page.goto("benchmarks/");
+  const surface = page.getByRole("region", { name: "Bytes sent" });
+  const legend = surface.locator("figcaption");
+
+  for (const line of await surface.locator("polyline").all()) {
+    await expect(line).not.toHaveCSS("stroke", "none");
+  }
+  await surface.getByRole("slider").press("Home");
+  await expect(legend).toContainText("Edits 64");
+  await surface.getByRole("slider").press("End");
+  await expect(legend).toContainText("Edits 1,024");
+  // The chart and the table show the same committed counts.
+  const largest = page.getByRole("row").filter({ has: page.getByText("1,024", { exact: true }) });
+  await expect(largest).toHaveCount(2);
+  for (const bytes of await largest.locator("td:last-child").allInnerTexts()) {
+    await expect(legend).toContainText(bytes);
+  }
+});

@@ -10,7 +10,7 @@ The project deliberately separates three questions that are often conflated:
 
 An algorithm is not considered successful merely because it converges.
 
-[Open the lab](https://moritzbrantner.github.io/crdt-lab/) to reorder one list on two disconnected replicas, or [replay a committed scenario](https://moritzbrantner.github.io/crdt-lab/scenarios/) through two algorithms side by side. The [costs page](https://moritzbrantner.github.io/crdt-lab/costs/) charts what each algorithm stores and sends.
+[Open the lab](https://moritzbrantner.github.io/crdt-lab/) to reorder one list on two disconnected replicas, or [replay a committed scenario](https://moritzbrantner.github.io/crdt-lab/scenarios/) through two algorithms side by side. The [benchmarks page](https://moritzbrantner.github.io/crdt-lab/benchmarks/) charts what each algorithm stores and sends.
 
 ## Goals
 

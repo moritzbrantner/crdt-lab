@@ -9,7 +9,7 @@ type Shown = { heading: string; pressed?: string; texts?: [region: string, text:
 
 const replicas = "Reorder one list on two replicas";
 const comparison = "One conflict, two algorithms";
-const costs = "What keeping the order costs";
+const benchmarks = "What keeping the order costs";
 
 const scenario = (pressed: string, movable: string, rga: string): Shown => ({
   heading: comparison,
@@ -50,8 +50,8 @@ export const addresses: Record<string, Shown & { alice?: string[] }> = {
     first,
     first,
   ),
-  "/costs/": { heading: costs, pressed: "Append" },
-  "/costs/?workload=mixed": { heading: costs, pressed: "Insert and delete" },
+  "/benchmarks/": { heading: benchmarks, pressed: "Append" },
+  "/benchmarks/?workload=mixed": { heading: benchmarks, pressed: "Insert and delete" },
 };
 
 export type Event =
@@ -63,7 +63,7 @@ export type Event =
 export const events: Event[] = [
   { type: "OPEN", link: "Two replicas", to: "/" },
   { type: "OPEN", link: "Scenarios", to: "/scenarios/" },
-  { type: "OPEN", link: "Costs", to: "/costs/" },
+  { type: "OPEN", link: "Benchmarks", to: "/benchmarks/" },
   ...Object.entries(addresses)
     .filter(([address, { pressed }]) => pressed && !address.includes("step="))
     .map(([to, { pressed }]) => ({ type: "PICK" as const, button: pressed!, to })),
