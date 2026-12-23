@@ -19,3 +19,6 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 all = "deny"
+
+[dev-dependencies]
+proptest = "1.12.0"

@@ -1,0 +1,154 @@
+[
+  {
+    "id": "append",
+    "seed": null,
+    "results": [
+      {
+        "algorithm": "movable-list",
+        "edits": 64,
+        "visible_items": 64,
+        "operation_bytes": 7437,
+        "order_entries": 96
+      },
+      {
+        "algorithm": "rga",
+        "edits": 64,
+        "visible_items": 64,
+        "operation_bytes": 10179,
+        "order_entries": 64
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 128,
+        "visible_items": 128,
+        "operation_bytes": 16358,
+        "order_entries": 320
+      },
+      {
+        "algorithm": "rga",
+        "edits": 128,
+        "visible_items": 128,
+        "operation_bytes": 20533,
+        "order_entries": 128
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 256,
+        "visible_items": 256,
+        "operation_bytes": 38566,
+        "order_entries": 1152
+      },
+      {
+        "algorithm": "rga",
+        "edits": 256,
+        "visible_items": 256,
+        "operation_bytes": 41525,
+        "order_entries": 256
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 512,
+        "visible_items": 512,
+        "operation_bytes": 99878,
+        "order_entries": 4352
+      },
+      {
+        "algorithm": "rga",
+        "edits": 512,
+        "visible_items": 512,
+        "operation_bytes": 83509,
+        "order_entries": 512
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 1024,
+        "visible_items": 1024,
+        "operation_bytes": 290135,
+        "order_entries": 16896
+      },
+      {
+        "algorithm": "rga",
+        "edits": 1024,
+        "visible_items": 1024,
+        "operation_bytes": 167575,
+        "order_entries": 1024
+      }
+    ]
+  },
+  {
+    "id": "mixed",
+    "seed": 24301,
+    "results": [
+      {
+        "algorithm": "movable-list",
+        "edits": 64,
+        "visible_items": 12,
+        "operation_bytes": 6142,
+        "order_entries": 12
+      },
+      {
+        "algorithm": "rga",
+        "edits": 64,
+        "visible_items": 12,
+        "operation_bytes": 8535,
+        "order_entries": 38
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 128,
+        "visible_items": 32,
+        "operation_bytes": 12502,
+        "order_entries": 32
+      },
+      {
+        "algorithm": "rga",
+        "edits": 128,
+        "visible_items": 32,
+        "operation_bytes": 17479,
+        "order_entries": 80
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 256,
+        "visible_items": 56,
+        "operation_bytes": 25079,
+        "order_entries": 56
+      },
+      {
+        "algorithm": "rga",
+        "edits": 256,
+        "visible_items": 56,
+        "operation_bytes": 35119,
+        "order_entries": 156
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 512,
+        "visible_items": 134,
+        "operation_bytes": 50794,
+        "order_entries": 134
+      },
+      {
+        "algorithm": "rga",
+        "edits": 512,
+        "visible_items": 134,
+        "operation_bytes": 71551,
+        "order_entries": 323
+      },
+      {
+        "algorithm": "movable-list",
+        "edits": 1024,
+        "visible_items": 266,
+        "operation_bytes": 101822,
+        "order_entries": 266
+      },
+      {
+        "algorithm": "rga",
+        "edits": 1024,
+        "visible_items": 266,
+        "operation_bytes": 143735,
+        "order_entries": 645
+      }
+    ]
+  }
+]

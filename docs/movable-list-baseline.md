@@ -41,10 +41,10 @@ Later algorithms should be compared against this model rather than replacing it.
 - Lamport/replica last-writer ordering does not understand user intent.
 - A move may resurrect an item after a conflicting delete.
 - Position allocation is a deliberately simple dense-index scheme, not Logoot, LSEQ, ESBT, or another researched sequence identifier design.
+- Concurrent edits at one spot can give two items the same position. Nothing fits between them afterwards, so an edit aimed there lands after both, even for the person making it.
 - Position identifiers can grow with pathological repeated insertion into the same gap.
 - There is no range move yet.
 - There is no causal-context-aware delete policy yet.
-- There is no scenario file format or generated-history runner yet.
 - The model handles an ordered list only; tree and graph invariants arrive in later slices.
 
 These limitations are experiment targets rather than hidden implementation details.

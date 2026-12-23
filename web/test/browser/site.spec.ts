@@ -1,0 +1,50 @@
+import { type Page, expect, test } from "@playwright/test";
+
+const problems = new WeakMap<Page, string[]>();
+
+test.beforeEach(({ page }) => {
+  const found: string[] = [];
+  problems.set(page, found);
+  page.on("pageerror", (error) => found.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") found.push(message.text());
+  });
+});
+
+test.afterEach(async ({ page }) => {
+  expect(problems.get(page)).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("a conflicting move settles on both replicas after delivery", async ({ page }) => {
+  await page.goto("./");
+  const status = page.getByRole("status");
+  await page.getByRole("button", { name: "Create a conflict" }).click();
+  await expect(status).toHaveText("The replicas differ. 2 changes are waiting.");
+  await page.getByRole("button", { name: "Deliver everything" }).click();
+  await expect(status).toHaveText("Both replicas hold the same state.");
+  const order = (name: string) =>
+    page.getByRole("region", { name }).getByRole("listitem").allInnerTexts();
+  expect(await order("Replica A")).toEqual(await order("Replica B"));
+});
+
+test("two algorithms show different results for the same inserts", async ({ page }) => {
+  await page.goto("scenarios/");
+  const values = (name: string) =>
+    page.getByRole("region", { name }).locator('[data-replica="alice"] > span');
+  await expect(values("Movable list")).toHaveText(["A", "B", "X", "C"]);
+  await expect(values("RGA")).toHaveText(["A", "X", "B", "C"]);
+  await page.getByRole("button", { name: "Two moves of one item" }).click();
+  await expect(page.getByRole("region", { name: "RGA" })).toContainText("Stopped:");
+});
+
+test("the page links to the other labs", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Labs" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Labs" }).getByRole("link", { name: /Cloth Lab/ }),
+  ).toHaveAttribute("href", "https://moritzbrantner.github.io/cloth-lab/");
+});

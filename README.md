@@ -10,6 +10,8 @@ The project deliberately separates three questions that are often conflated:
 
 An algorithm is not considered successful merely because it converges.
 
+[Open the lab](https://moritzbrantner.github.io/crdt-lab/) to reorder one list on two disconnected replicas, or [replay a committed scenario](https://moritzbrantner.github.io/crdt-lab/scenarios/) through two algorithms side by side. The [costs page](https://moritzbrantner.github.io/crdt-lab/costs/) charts what each algorithm stores and sends.
+
 ## Goals
 
 - Compare CRDT algorithms under exactly the same deterministic histories.
@@ -240,3 +242,12 @@ A CRDT implementation added to the lab should have:
 - deterministic serialization;
 - measurements appropriate to its design;
 - documentation of known semantic compromises.
+
+## Run the site
+
+```sh
+./scripts/build-wasm.sh
+cd web
+bun install
+bun run dev
+```
