@@ -40,9 +40,3 @@ export const measures: { id: Measure; label: string; description: string }[] = [
     description: "Size of all operations as JSON, sent to one other replica.",
   },
 ];
-
-/** Smallest 1, 2, 3 or 5 times a power of ten that covers the value. */
-export function niceMaximum(value: number): number {
-  const power = 10 ** Math.floor(Math.log10(Math.max(1, value)));
-  return [1, 2, 3, 5, 10].map((step) => step * power).find((candidate) => candidate >= value)!;
-}

@@ -80,6 +80,6 @@ test("a broken link shows the default instead of failing", async ({ page }) => {
   await page.goto("scenarios/?scenario=nope&step=999");
   await expect(page.locator('main [aria-pressed="true"]')).toHaveText("Two inserts at one spot");
   await expect(page.getByRole("region", { name: "RGA" })).toContainText("Same visible order");
-  await page.goto("costs/?workload=nope");
+  await page.goto("benchmarks/?workload=nope");
   await expect(page.locator('main [aria-pressed="true"]')).toHaveText("Append");
 });

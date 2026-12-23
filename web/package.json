@@ -16,6 +16,8 @@
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run build"
   },
   "dependencies": {
+    "@moritzbrantner/charts": "github:moritzbrantner/charts#e229d281b3ec4cd978a8d112a0ab9fcc32f7e767",
+    "@moritzbrantner/tables": "github:moritzbrantner/tables#bb29debde2f6d5d4757b5eba76e732c4eeedd48d",
     "@moritzbrantner/ui": "github:moritzbrantner/ui#11c802dad5c0991e3e0e123fabd64b2b58ecdc00",
     "lucide-react": "^1.7.0",
     "next": "16.5.3",
