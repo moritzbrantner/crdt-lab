@@ -27,6 +27,14 @@ Convergence alone is not a success criterion.
 - `cargo fmt --all -- --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`
 - `cargo test --all-targets --all-features`
+- `./scripts/performance.py check` compares the deterministic costs with `.performance/results.json`. Run `update` only for an intended change and explain the difference in the pull request.
+- `./scripts/build-wasm.sh`, then in `web/`: `bun install`, `bun run check` and `bun run test:browser`
+
+## Website
+
+`web/` uses the stack shared by all labs: a Next.js static export with React, TypeScript, Tailwind 4 and `@moritzbrantner/ui`, and Bun for installs, scripts and unit tests. Next.js prerenders the pages. The shared frame is described in [project sites](https://github.com/moritzbrantner/ui/blob/main/docs/project-sites.md). `web/wasm/` is generated.
+
+`web/test/journeys/model.ts` states what visitors can do and must see. It imports nothing from the site. Playwright runs journeys generated from it that use every action on every screen, so extend the model with each new page or control.
 
 ## Shared conventions
 

@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 2,
+  "suite": "crdt-lab/sequence-cost",
+  "description": "Deterministic bookkeeping cost of the sequence algorithms. Every value is a count or a serialized size and must equal the committed results exactly.",
+  "scenarios": [
+    {
+      "id": "append",
+      "kind": "scaling",
+      "description": "One author appends 64 to 1,024 items and one reader applies every operation.",
+      "dimensions": {
+        "edits": "64+128+256+512+1024",
+        "implementations": "movable-list+rga"
+      },
+      "correctnessEvidence": [
+        "author and reader hold equivalent replicated state",
+        "equal visible item count across algorithms"
+      ],
+      "metrics": [
+        {
+          "name": "operation_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "order_entries",
+          "unit": "entries",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "mixed",
+      "kind": "common",
+      "description": "Seeded inserts at any index, with a random delete in about one of three edits.",
+      "dimensions": {
+        "edits": "64+128+256+512+1024",
+        "seed": 24301,
+        "implementations": "movable-list+rga"
+      },
+      "correctnessEvidence": [
+        "seeded workload",
+        "author and reader hold equivalent replicated state",
+        "equal visible item count across algorithms"
+      ],
+      "metrics": [
+        {
+          "name": "operation_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "order_entries",
+          "unit": "entries",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    }
+  ]
+}

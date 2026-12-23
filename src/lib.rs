@@ -90,7 +90,8 @@ impl Timestamp {
 ///
 /// Positions are allocated between neighboring positions. Concurrent moves may
 /// pick the same position, in which case the operation timestamp and item id
-/// provide deterministic secondary ordering.
+/// provide deterministic secondary ordering. Nothing can be placed between items
+/// that share a position: a later insert or move aimed there lands after them.
 #[derive(Clone, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 pub struct Position(Vec<u32>);
 
@@ -105,10 +106,16 @@ impl Position {
         let left = left.map_or(&[][..], |position| position.0.as_slice());
         let right = right.map_or(&[][..], |position| position.0.as_slice());
         let mut digits = Vec::new();
+        // Once a digit is below the right neighbor's, every longer position is too.
+        let mut bounded = true;
 
         for depth in 0.. {
             let left_digit = left.get(depth).copied().unwrap_or(0);
-            let right_digit = right.get(depth).copied().unwrap_or(u32::MAX);
+            let right_digit = if bounded {
+                right.get(depth).copied().unwrap_or(u32::MAX)
+            } else {
+                u32::MAX
+            };
 
             debug_assert!(left_digit <= right_digit);
 
@@ -119,6 +126,7 @@ impl Position {
             }
 
             digits.push(left_digit);
+            bounded &= gap == 0;
         }
 
         unreachable!("u32 position space always has another depth")
@@ -545,6 +553,30 @@ mod tests {
     fn deliver(replica: &mut MovableListReplica, operations: &[Operation]) {
         for operation in operations {
             replica.apply(operation);
+        }
+    }
+
+    #[test]
+    fn a_position_fits_between_neighbors_whose_later_digits_are_reversed() {
+        // The first digits already separate the neighbors, so 9 > 3 must not matter.
+        let left = Position(vec![1, 9]);
+        let right = Position(vec![2, 3]);
+        let middle = Position::between(Some(&left), Some(&right));
+        assert!(left < middle && middle < right);
+    }
+
+    #[test]
+    fn positions_stay_ordered_in_a_narrowing_gap() {
+        let mut left = Position::between(None, None);
+        let mut right = Position::between(Some(&left), None);
+        for round in 0..400 {
+            let middle = Position::between(Some(&left), Some(&right));
+            assert!(left < middle && middle < right, "round {round}");
+            if round % 3 == 0 {
+                left = middle;
+            } else {
+                right = middle;
+            }
         }
     }
 

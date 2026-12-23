@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 WASM_BINDGEN_VERSION="$(sed -n 's/^wasm-bindgen = "=\([0-9.]*\)"$/\1/p' crates/crdt-lab-wasm/Cargo.toml)"
 if [[ ! "$WASM_BINDGEN_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -13,11 +14,9 @@ if ! command -v wasm-bindgen >/dev/null 2>&1 || [[ "$(wasm-bindgen --version)" !
 fi
 
 cargo build --release --target wasm32-unknown-unknown -p crdt-lab-wasm
-rm -rf dist
-mkdir -p dist/pkg
+rm -rf web/wasm
+mkdir -p web/wasm
 wasm-bindgen \
   target/wasm32-unknown-unknown/release/crdt_lab_wasm.wasm \
-  --out-dir dist/pkg \
-  --target web \
-  --no-typescript
-cp site/index.html site/styles.css site/app.js dist/
+  --out-dir web/wasm \
+  --target web
