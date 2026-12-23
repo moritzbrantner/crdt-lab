@@ -27,3 +27,11 @@ Convergence alone is not a success criterion.
 - `cargo fmt --all -- --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`
 - `cargo test --all-targets --all-features`
+
+## Shared conventions
+
+`conventions.json` selects this repository's modules from
+[`coding-agent-conventions`](https://github.com/moritzbrantner/coding-agent-conventions).
+No copy is kept here: read the current rules that cover your change at the source,
+or list them with `coding-tooling conventions resolve`. This file wins where they
+conflict.
