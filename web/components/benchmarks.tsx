@@ -44,6 +44,7 @@ const columns: TableColumnDef<Row>[] = [
     id: "algorithm",
     header: "Algorithm",
     accessor: (row) => algorithms.find(({ id }) => id === row.algorithm)?.label,
+    cellClassName: "whitespace-nowrap",
   },
   count("edits", "Edits", "edits"),
   count("items", "Items left", "visible_items"),
