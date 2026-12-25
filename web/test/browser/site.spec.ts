@@ -19,16 +19,93 @@ test.afterEach(async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+const result = (page: Page) => page.getByRole("status", { name: "What happened" });
+const order = async (page: Page, replica: string) =>
+  (
+    await page
+      .getByRole("list", { name: `List of Replica ${replica}` })
+      .getByRole("listitem")
+      .allInnerTexts()
+  ).map((text) => text.split("\n")[0]);
+
 test("a conflicting move settles on both replicas after delivery", async ({ page }) => {
   await page.goto("./");
-  const status = page.getByRole("status");
   await page.getByRole("button", { name: "Create a conflict" }).click();
-  await expect(status).toHaveText("The replicas differ. 2 changes are waiting.");
+  await expect(result(page)).toContainText("2 changes are waiting.");
+  await expect(page.getByRole("list", { name: "Waiting for Replica B" })).toContainText(
+    "A moved Charlie to the top",
+  );
   await page.getByRole("button", { name: "Deliver everything" }).click();
-  await expect(status).toHaveText("Both replicas hold the same state.");
-  const order = (name: string) =>
-    page.getByRole("region", { name }).getByRole("listitem").allInnerTexts();
-  expect(await order("Replica A")).toEqual(await order("Replica B"));
+  await expect(result(page)).toContainText("Both replicas agree again.");
+  await expect(result(page)).toContainText("Charlie: B's move to the bottom wins");
+  expect(await order(page, "A")).toEqual(["Alpha", "Bravo", "Delta", "Charlie"]);
+  expect(await order(page, "B")).toEqual(await order(page, "A"));
+});
+
+test("the steps of a conflict can be replayed", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Create a conflict" }).click();
+  await page.getByRole("button", { name: "Deliver next to B" }).click();
+  await expect(result(page)).toContainText("B received this change: A moved Charlie to the top.");
+  await page.getByRole("button", { name: "Deliver next to A" }).click();
+  await expect(result(page)).toContainText("Both replicas agree again.");
+  await page.getByRole("button", { name: "Previous" }).click();
+  await expect(result(page)).toContainText("1 change is waiting.");
+  await page
+    .getByRole("list", { name: "Steps" })
+    .getByRole("button", { name: /A moved Charlie to the top/ })
+    .first()
+    .click();
+  expect(await order(page, "A")).toEqual(["Charlie", "Alpha", "Bravo", "Delta"]);
+  expect(await order(page, "B")).toEqual(["Alpha", "Bravo", "Charlie", "Delta"]);
+});
+
+test("an item moves by dragging and by its arrows", async ({ page }) => {
+  await page.goto("./");
+  const replica = page.getByRole("region", { name: "Replica A" });
+  const handle = replica.getByRole("button", { name: "Drag Alpha" });
+  const from = (await handle.boundingBox())!;
+  const to = (await replica.getByRole("button", { name: "Drag Charlie" }).boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 20, from.y + 40, { steps: 5 });
+  await page.mouse.move(to.x + 20, to.y + 24, { steps: 10 });
+  await page.mouse.up();
+  await expect(result(page)).toContainText("A moved Alpha below Charlie.");
+  await expect.poll(() => order(page, "A")).toEqual(["Bravo", "Charlie", "Alpha", "Delta"]);
+
+  const down = replica.getByRole("button", { name: "Move Alpha down" });
+  await down.press("Enter");
+  await expect(result(page)).toContainText("A moved Alpha to the bottom.");
+  await expect(down).toBeFocused();
+});
+
+test("an item can be picked up and moved with the keyboard", async ({ page }) => {
+  await page.goto("./");
+  const handle = page
+    .getByRole("region", { name: "Replica B" })
+    .getByRole("button", { name: "Drag Delta" });
+  await handle.press("Space");
+  await expect(handle).toHaveAttribute("data-dragging", "true");
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => order(page, "B")).toEqual(["Alpha", "Bravo", "Delta", "Charlie"]);
+  await page.keyboard.press("Space");
+  await expect(result(page)).toContainText("B moved Delta above Charlie.");
+});
+
+test("the visitor can load the merge code again after it failed", async ({ page }) => {
+  await page.route("**/*.wasm", (route) => route.abort());
+  await page.goto("./");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("did not load");
+  await expect(page.getByRole("button", { name: "Create a conflict" })).toBeDisabled();
+  await page.unroute("**/*.wasm");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(result(page)).toContainText("Both replicas show the same list.");
+  // The browser reports the request that this test blocked.
+  problems.set(
+    page,
+    problems.get(page)!.filter((text) => !text.includes("net::ERR_FAILED")),
+  );
 });
 
 test("two algorithms show different results for the same inserts", async ({ page }) => {
@@ -38,7 +115,20 @@ test("two algorithms show different results for the same inserts", async ({ page
   await expect(values("Movable list")).toHaveText(["A", "B", "X", "C"]);
   await expect(values("RGA")).toHaveText(["A", "X", "B", "C"]);
   await page.getByRole("button", { name: "Two moves of one item" }).click();
-  await expect(page.getByRole("region", { name: "RGA" })).toContainText("Stopped:");
+  await expect(page.getByRole("region", { name: "RGA" })).toContainText(
+    "Stopped at step 8. RGA has no way to move an item.",
+  );
+});
+
+test("a scenario is followed step by step", async ({ page }) => {
+  await page.goto("scenarios/?step=6");
+  const current = page.getByRole("list", { name: "Steps" }).locator('[aria-current="step"]');
+  await expect(current).toContainText("Alice adds B");
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(current).toContainText("Bob adds X");
+  await expect(page).toHaveURL(/step=7/);
+  await page.getByRole("button", { name: "Previous" }).click();
+  await expect(current).toContainText("Alice adds B");
 });
 
 test("the page links to the other labs", async ({ page }) => {

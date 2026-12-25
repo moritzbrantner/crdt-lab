@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 
 import { compareAlgorithms } from "../../lib/crdt";
-import { describeStep, readStep, sameVisibleOrder, scenarios } from "../../lib/scenarios";
+import { describeSteps, readStep, sameVisibleOrder, scenarios } from "../../lib/scenarios";
 import { initSync } from "../../wasm/crdt_lab_wasm.js";
 
 initSync({ module: readFileSync(new URL("../../wasm/crdt_lab_wasm_bg.wasm", import.meta.url)) });
@@ -26,7 +26,25 @@ test("both algorithms converge on concurrent inserts but choose a different orde
 test("RGA reports an unsupported move instead of imitating it", () => {
   const { rga } = compareAlgorithms(scenarios[1]!.scenario);
   expect(rga.passed).toBe(false);
-  expect(describeStep(rga.steps.at(-1)!.outcome)).toStartWith("Stopped:");
+  const stopped = rga.steps.at(-1)!;
+  expect(stopped.outcome.type).toBe("failed");
+  expect(describeSteps(scenarios[1]!.scenario)[stopped.index]).toBe("Alice moves C");
+});
+
+test("every step reads as a sentence about Alice and Bob", () => {
+  expect(describeSteps(scenarios[3]!.scenario)).toEqual([
+    "Alice adds A",
+    "Alice adds B",
+    "Alice adds C",
+    "Alice and Bob lose contact",
+    "Alice and Bob reconnect",
+    "Bob receives Alice's new item C",
+    "Bob receives Alice's new item A",
+    "Bob receives Alice's new item A again",
+    "Bob receives Alice's new item B",
+    "Check: both hold the same state",
+    "Check: Bob sees A, B, C",
+  ]);
 });
 
 test("a step from the address is used only when it exists", () => {

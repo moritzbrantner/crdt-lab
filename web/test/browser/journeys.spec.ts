@@ -15,6 +15,10 @@ async function act(page: Page, event: Event) {
     }
     case "PICK":
       return page.getByRole("button", { name: event.button, exact: true }).click();
+    case "RESET":
+      return page.getByRole("button", { name: "Reset" }).click();
+    case "START OVER":
+      return page.getByRole("button", { name: "Start over" }).click();
     case "FIRST STEP":
       return page.getByRole("slider").press("Home");
     case "LAST STEP":
@@ -48,10 +52,12 @@ async function expectState(page: Page, state: State) {
     await expect(list.locator('[data-replica="alice"] > span')).toHaveText(shown.alice);
   }
   if (address === "/") {
-    await expect(page.getByRole("status")).toHaveText(
-      state.context.conflict
-        ? "The replicas differ. 2 changes are waiting."
-        : "Both replicas hold the same state.",
+    await expect(page.getByRole("status", { name: "What happened" })).toContainText(
+      {
+        fresh: "Both replicas show the same list.",
+        conflict: "2 changes are waiting.",
+        settled: "Charlie: B's move to the bottom wins over A's move to the top.",
+      }[state.context.replicas],
     );
   }
 }
@@ -79,7 +85,9 @@ for (const [index, journey] of journeys.entries()) {
 test("a broken link shows the default instead of failing", async ({ page }) => {
   await page.goto("scenarios/?scenario=nope&step=999");
   await expect(page.locator('main [aria-pressed="true"]')).toHaveText("Two inserts at one spot");
-  await expect(page.getByRole("region", { name: "RGA" })).toContainText("Same visible order");
+  await expect(page.getByRole("region", { name: "RGA" })).toContainText(
+    "Alice and Bob see the same list.",
+  );
   await page.goto("benchmarks/?workload=nope");
   await expect(page.locator('main [aria-pressed="true"]')).toHaveText("Append");
 });
