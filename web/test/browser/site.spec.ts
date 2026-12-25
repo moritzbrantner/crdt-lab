@@ -49,6 +49,22 @@ test("the page links to the other labs", async ({ page }) => {
   ).toHaveAttribute("href", "https://moritzbrantner.github.io/cloth-lab/");
 });
 
+test("every page names this lab in its tab and its link preview", async ({ page }) => {
+  for (const [address, title] of [
+    ["./", "Two replicas · CRDT Lab"],
+    ["scenarios/", "Scenarios · CRDT Lab"],
+    ["benchmarks/", "Benchmarks · CRDT Lab"],
+  ] as const) {
+    await page.goto(address);
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      "https://moritzbrantner.github.io/ui/previews/crdt-lab.png",
+    );
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /^data:image\/svg/);
+  }
+});
+
 test("the benchmarks read out both algorithms at a chosen size", async ({ page }) => {
   await page.goto("benchmarks/");
   const surface = page.getByRole("region", { name: "Bytes sent" });
