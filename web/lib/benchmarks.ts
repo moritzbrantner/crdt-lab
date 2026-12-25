@@ -27,6 +27,21 @@ export const algorithms: { id: Algorithm; label: string }[] = [
   { id: "rga", label: "RGA" },
 ];
 
+/** The result of the largest run in one sentence. */
+export function conclusion({ results }: Workload): string {
+  const edits = Math.max(...results.map((row) => row.edits));
+  const at = (id: Algorithm) => results.find((row) => row.edits === edits && row.algorithm === id)!;
+  const list = at("movable-list");
+  const rga = at("rga");
+  const compare = (measure: Measure, what: string) => {
+    const ratio = list[measure] / rga[measure];
+    return ratio >= 1
+      ? `${ratio.toFixed(1)} times as ${what === "bytes" ? "many" : "much"} ${what} as RGA`
+      : `${Math.round((1 - ratio) * 100)}% ${what === "bytes" ? "fewer" : "less"} ${what} than RGA`;
+  };
+  return `After ${edits.toLocaleString("en")} edits, the movable list stores ${compare("order_entries", "ordering data")} and sends ${compare("operation_bytes", "bytes")}.`;
+}
+
 export const measures: { id: Measure; label: string; description: string }[] = [
   {
     id: "order_entries",
