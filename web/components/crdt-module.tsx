@@ -28,7 +28,10 @@ export function ModuleNotice({ state, retry }: { state: ModuleState; retry(): vo
   }
   if (state === "ready") return null;
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 border border-destructive p-4">
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive p-4"
+    >
       <p className="min-w-0 flex-1 basis-60">
         The code that merges the lists did not load, so the lists stay empty. Check your connection.
         The browser must also allow WebAssembly.
