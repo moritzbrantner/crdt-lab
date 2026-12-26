@@ -150,7 +150,7 @@ function Result(props: {
   const { frame, waiting: count, step, last } = props;
   const agree = frame.view.converged;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border border-primary bg-card p-4 text-card-foreground max-md:sticky max-md:bottom-2 max-md:z-10 max-md:p-3 max-md:text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary bg-card p-4 text-card-foreground max-md:sticky max-md:bottom-2 max-md:z-10 max-md:p-3 max-md:text-sm">
       <div
         role="status"
         aria-label="What happened"
