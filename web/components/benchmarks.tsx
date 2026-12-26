@@ -22,6 +22,7 @@ import {
   type Row,
   type Workload,
   algorithms,
+  conclusion,
   measures,
   workloadLabels,
   workloads,
@@ -72,11 +73,12 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
   return (
     <PageContent>
       <PageHeader>
-        <div>
+        <div className="max-w-3xl">
           <PageTitle>What keeping the order costs</PageTitle>
           <PageDescription>
-            Both algorithms show the same list in the end. They differ in what they store and send
-            to get there.
+            Two algorithms keep the same list in order. The movable list stores a position for every
+            item. RGA stores which item each one follows, and keeps deleted items. They differ in
+            what they store and send.
           </PageDescription>
         </div>
       </PageHeader>
@@ -92,7 +94,10 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
           </Button>
         ))}
       </div>
-      <p>{workloadLabels[workload.id]?.description}</p>
+      <div className="grid max-w-3xl gap-1">
+        <p className="text-muted-foreground">{workloadLabels[workload.id]?.description}</p>
+        <p className="font-medium">{conclusion(workload)}</p>
+      </div>
       <SectionGrid columns="two">
         {measures.map((measure) => (
           <Surface key={measure.id} aria-label={measure.label} className="grid content-start gap-4">
@@ -106,13 +111,16 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
           </Surface>
         ))}
       </SectionGrid>
-      <Table
-        ariaLabel="All counts"
-        columns={columns}
-        density="compact"
-        rowKey={(row) => `${row.algorithm}-${row.edits}`}
-        rows={workload.results}
-      />
+      {/* Tighter cells let all five columns fit on a phone. */}
+      <div className="min-w-0 max-sm:[&_td]:px-1.5 max-sm:[&_td]:text-xs max-sm:[&_th]:px-1.5 max-sm:[&_th]:whitespace-normal">
+        <Table
+          ariaLabel="All counts"
+          columns={columns}
+          density="compact"
+          rowKey={(row) => `${row.algorithm}-${row.edits}`}
+          rows={workload.results}
+        />
+      </div>
       <p className="text-sm text-muted-foreground">
         These are exact counts, not timings, and every change to the code must reproduce them.{" "}
         <a className="underline" href={source}>

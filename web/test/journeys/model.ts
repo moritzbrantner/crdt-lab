@@ -19,9 +19,9 @@ const scenario = (pressed: string, movable: string, rga: string): Shown => ({
     ["RGA", rga],
   ],
 });
-const same = "Same visible order";
-const first = "Local edit:";
-const noMove = "Stopped:";
+const same = "Alice and Bob see the same list.";
+const first = "Alice and Bob see different lists.";
+const noMove = "RGA has no way to move an item.";
 
 /** Every address in the site. `alice` is the order Alice's movable list must end with. */
 export const addresses: Record<string, Shown & { alice?: string[] }> = {
@@ -57,8 +57,8 @@ export const addresses: Record<string, Shown & { alice?: string[] }> = {
 export type Event =
   | { type: "OPEN"; link: string; to: string }
   | { type: "PICK"; button: string; to: string }
-  | { type: "FIRST STEP" | "LAST STEP" | "BACK" | "FORWARD" | "RELOAD" }
-  | { type: "CREATE CONFLICT" | "DELIVER" };
+  | { type: "START OVER" | "FIRST STEP" | "LAST STEP" | "BACK" | "FORWARD" | "RELOAD" }
+  | { type: "CREATE CONFLICT" | "DELIVER" | "RESET" };
 
 export const events: Event[] = [
   { type: "OPEN", link: "Two replicas", to: "/" },
@@ -67,6 +67,7 @@ export const events: Event[] = [
   ...Object.entries(addresses)
     .filter(([address, { pressed }]) => pressed && !address.includes("step="))
     .map(([to, { pressed }]) => ({ type: "PICK" as const, button: pressed!, to })),
+  { type: "START OVER" },
   { type: "FIRST STEP" },
   { type: "LAST STEP" },
   { type: "BACK" },
@@ -74,12 +75,15 @@ export const events: Event[] = [
   { type: "RELOAD" },
   { type: "CREATE CONFLICT" },
   { type: "DELIVER" },
+  { type: "RESET" },
 ];
 
 /** Longest history the model follows. Four let every page be followed by any other. */
 const depth = 4;
 
-type Context = { history: string[]; at: number; conflict: boolean };
+/** What the two replicas show. */
+type Replicas = "fresh" | "conflict" | "settled";
+type Context = { history: string[]; at: number; replicas: Replicas };
 const address = ({ history, at }: Context) => history[at]!;
 const path = (to: string) => to.split("?")[0]!;
 const withoutStep = (to: string) => to.replace(/[?&]step=1$/, "");
@@ -88,7 +92,7 @@ const withFirstStep = (to: string) => `${to}${to.includes("?") ? "&" : "?"}step=
 function visit(context: Context, to: string): Context {
   if (to === address(context)) return context;
   const history = [...context.history.slice(0, context.at + 1), to];
-  return { history, at: history.length - 1, conflict: false };
+  return { history, at: history.length - 1, replicas: "fresh" };
 }
 
 function replace(context: Context, to: string): Context {
@@ -103,7 +107,7 @@ const fits = (context: Context, event: Event) =>
   to(event) === address(context) || context.at + 1 < depth;
 
 export const machine = site.createMachine({
-  context: { history: ["/"], at: 0, conflict: false },
+  context: { history: ["/"], at: 0, replicas: "fresh" },
   on: {
     OPEN: {
       guard: ({ context, event }) => fits(context, event),
@@ -119,26 +123,35 @@ export const machine = site.createMachine({
         path(address(context)) === "/scenarios/" && !address(context).includes("step="),
       actions: move((context) => replace(context, withFirstStep(address(context)))),
     },
+    "START OVER": {
+      guard: ({ context }) =>
+        path(address(context)) === "/scenarios/" && !address(context).includes("step="),
+      actions: move((context) => replace(context, withFirstStep(address(context)))),
+    },
     "LAST STEP": {
       guard: ({ context }) => address(context).includes("step="),
       actions: move((context) => replace(context, withoutStep(address(context)))),
     },
     BACK: {
       guard: ({ context }) => context.at > 0,
-      actions: move((context) => ({ ...context, at: context.at - 1, conflict: false })),
+      actions: move((context) => ({ ...context, at: context.at - 1, replicas: "fresh" })),
     },
     FORWARD: {
       guard: ({ context }) => context.at + 1 < context.history.length,
-      actions: move((context) => ({ ...context, at: context.at + 1, conflict: false })),
+      actions: move((context) => ({ ...context, at: context.at + 1, replicas: "fresh" })),
     },
-    RELOAD: { actions: move((context) => ({ ...context, conflict: false })) },
+    RELOAD: { actions: move((context) => ({ ...context, replicas: "fresh" })) },
     "CREATE CONFLICT": {
       guard: ({ context }) => address(context) === "/",
-      actions: move((context) => ({ ...context, conflict: true })),
+      actions: move((context) => ({ ...context, replicas: "conflict" })),
     },
     DELIVER: {
-      guard: ({ context }) => context.conflict,
-      actions: move((context) => ({ ...context, conflict: false })),
+      guard: ({ context }) => context.replicas === "conflict",
+      actions: move((context) => ({ ...context, replicas: "settled" })),
+    },
+    RESET: {
+      guard: ({ context }) => context.replicas !== "fresh",
+      actions: move((context) => ({ ...context, replicas: "fresh" })),
     },
   },
 });
@@ -147,4 +160,4 @@ export type State = SnapshotFrom<typeof machine>;
 export const addressOf = (state: State) => address(state.context);
 /** What the visitor sees, without the history behind it. */
 export const screenOf = (state: State) =>
-  addressOf(state) + (state.context.conflict ? " with a conflict" : "");
+  addressOf(state) + (state.context.replicas === "fresh" ? "" : ` ${state.context.replicas}`);

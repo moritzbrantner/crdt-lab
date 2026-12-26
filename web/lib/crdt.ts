@@ -4,19 +4,24 @@ let ready: Promise<unknown> | undefined;
 
 /** Loads the Rust implementation once. It owns every CRDT rule shown on the site. */
 export function loadCrdt() {
-  ready ??= init();
+  ready ??= init().catch((cause: unknown) => {
+    // Forget the failed attempt so that the next call loads the module again.
+    ready = undefined;
+    throw cause;
+  });
   return ready;
 }
 
 export type Side = "left" | "right";
 export type Item = { id: string; value: string };
+export type ListItem = Item & { position: number[] };
 export type Operation = {
   timestamp: { replica: string; counter: number };
   kind: Record<string, { item?: string }>;
 };
 export type ListView = {
-  left: { items: Item[] };
-  right: { items: Item[] };
+  left: { items: ListItem[] };
+  right: { items: ListItem[] };
   leftOutbox: Operation[];
   rightOutbox: Operation[];
   converged: boolean;
@@ -55,9 +60,3 @@ export type Replay = {
 };
 
 export type Comparison = { baseline: Replay; rga: Replay };
-
-export function describeOperation(operation: Operation) {
-  const [kind = "Operation", detail] = Object.entries(operation.kind)[0] ?? [];
-  const { replica, counter } = operation.timestamp;
-  return `${kind}${detail?.item ? ` ${detail.item}` : ""} (${replica}:${counter})`;
-}

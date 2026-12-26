@@ -14,11 +14,13 @@ import {
 } from "@moritzbrantner/ui/shell";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import { Slider } from "@moritzbrantner/ui/components/stable/slider";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useMemo } from "react";
 
-import { type Comparison, type Replay, compareAlgorithms, loadCrdt } from "../lib/crdt";
+import { type Replay, compareAlgorithms } from "../lib/crdt";
 import { type Query, useQuery } from "../lib/query";
-import { describeStep, readStep, sameVisibleOrder, scenarios } from "../lib/scenarios";
+import { describeSteps, readStep, sameVisibleOrder, scenarios } from "../lib/scenarios";
+import { ModuleNotice, useCrdtModule } from "./crdt-module";
+import { StepButtons, StepList } from "./steps";
 
 type View = { id?: string | null; step?: string | null };
 type Show = (query: Query, mode: "push" | "replace") => void;
@@ -39,36 +41,34 @@ function LinkedScenario() {
 /** `?scenario=` picks the scenario and `?step=` the step, counted from 1. */
 function ScenarioView({ id, step: requested, show }: View & { show: Show }) {
   const selected = scenarios.find((entry) => entry.id === id) ?? scenarios[0]!;
-  const last = selected.scenario.steps.length - 1;
+  const { scenario } = selected;
+  const last = scenario.steps.length - 1;
   const step = readStep(requested, last);
-  const [result, setResult] = useState<{ id: string; comparison: Comparison }>();
-  const comparison = result?.id === selected.id ? result.comparison : undefined;
-  const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    let live = true;
-    loadCrdt().then(
-      () =>
-        live && setResult({ id: selected.id, comparison: compareAlgorithms(selected.scenario) }),
-      (cause: unknown) => live && setError(`The Rust module did not load: ${String(cause)}`),
-    );
-    return () => {
-      live = false;
-    };
-  }, [selected]);
+  const steps = useMemo(() => describeSteps(scenario), [scenario]);
+  const [module, retry] = useCrdtModule();
+  const comparison = useMemo(
+    () => (module === "ready" ? compareAlgorithms(scenario) : undefined),
+    [module, scenario],
+  );
 
   const scenarioParam = selected === scenarios[0] ? undefined : selected.id;
+  const goTo = (next: number) =>
+    show(
+      { scenario: scenarioParam, step: next === last ? undefined : String(next + 1) },
+      "replace",
+    );
   return (
     <PageContent>
       <PageHeader>
-        <div>
+        <div className="max-w-3xl">
           <PageTitle>One conflict, two algorithms</PageTitle>
           <PageDescription>
-            Both algorithms replay the same edits and the same message order. Agreeing on a result
-            does not mean agreeing on the best one.
+            Alice and Bob each edit their own copy of a list. Two algorithms merge the same edits,
+            received in the same order. Agreeing on a result does not mean agreeing on the best one.
           </PageDescription>
         </div>
       </PageHeader>
+      <ModuleNotice state={module} retry={retry} />
       <div role="group" aria-label="Scenario" className="flex flex-wrap gap-2">
         {scenarios.map((entry) => (
           <Button
@@ -83,70 +83,94 @@ function ScenarioView({ id, step: requested, show }: View & { show: Show }) {
           </Button>
         ))}
       </div>
-      <p>{selected.question}</p>
+      <div className="grid max-w-3xl gap-1">
+        <p className="font-medium">{selected.question}</p>
+        <p className="text-muted-foreground">{selected.answer}</p>
+      </div>
       <div className="grid gap-3">
-        <span id="step-label" className="text-sm font-medium">
-          Step {step + 1} of {last + 1}
-        </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p role="status" className="min-w-0 flex-1 basis-64">
+            <span className="text-sm text-muted-foreground">
+              Step {step + 1} of {last + 1}
+            </span>
+            <br />
+            <span className="font-medium">{steps[step]}</span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <StepButtons step={step} last={last} onStep={goTo} />
+            <Button
+              variant="outline"
+              className="aria-disabled:opacity-50"
+              aria-disabled={step === 0}
+              onClick={() => step > 0 && goTo(0)}
+            >
+              Start over
+            </Button>
+          </div>
+        </div>
         <Slider
-          aria-labelledby="step-label"
+          thumbAriaLabel="Step"
           min={0}
           max={last}
           step={1}
           value={[step]}
-          onValueChange={([value = last]) =>
-            show(
-              { scenario: scenarioParam, step: value === last ? undefined : String(value + 1) },
-              "replace",
-            )
-          }
+          onValueChange={([value = last]) => goTo(value)}
         />
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
       <SectionGrid columns="two">
         <Algorithm
           name="Movable list"
-          summary="Each item has a position. The latest move wins."
+          summary="Every item stores a position. When both change the same item, the edit with the higher number wins."
           replay={comparison?.baseline}
           step={step}
         />
         <Algorithm
           name="RGA"
-          summary="Each item follows a predecessor. It has no move operation."
+          summary="Every item stores which item it follows. Items can be added and deleted, but not moved."
+          stops="RGA has no way to move an item."
           replay={comparison?.rga}
           step={step}
         />
       </SectionGrid>
+      <Surface aria-label="All steps" className="grid content-start gap-4">
+        <SurfaceHeader>
+          <SurfaceTitle>All steps</SurfaceTitle>
+        </SurfaceHeader>
+        <SurfaceContent>
+          <StepList label="Steps" steps={steps} step={step} onStep={goTo} />
+        </SurfaceContent>
+      </Surface>
     </PageContent>
   );
 }
 
-function Algorithm(props: { name: string; summary: string; replay?: Replay; step: number }) {
-  const { name, summary, replay, step } = props;
+function Algorithm(props: {
+  name: string;
+  summary: string;
+  /** Why this algorithm can stop at a committed scenario. */
+  stops?: string;
+  replay?: Replay;
+  step: number;
+}) {
+  const { name, summary, stops, replay, step } = props;
   const reached = replay ? Math.min(step, replay.steps.length - 1) : 0;
   const current = replay?.steps[reached];
   const orders = current?.snapshots.map(({ snapshot }) => snapshot.items.map(({ id }) => id)) ?? [];
+  const failed = current?.outcome.type === "failed" ? current.outcome.message : undefined;
   return (
     <Surface aria-label={name} className="grid content-start gap-4">
       <SurfaceHeader>
         <SurfaceTitle>{name}</SurfaceTitle>
         <SurfaceDescription>{summary}</SurfaceDescription>
       </SurfaceHeader>
-      <SurfaceContent className="grid min-h-56 content-start gap-4">
+      <SurfaceContent className="grid min-h-40 content-start gap-4">
         {current ? (
           <>
-            <p className={current.outcome.type === "failed" ? "text-destructive" : undefined}>
-              {describeStep(current.outcome)}
-            </p>
             <dl className="grid gap-3">
               {current.snapshots.map(({ replica, snapshot }) => (
                 <div key={replica} className="grid grid-cols-[4rem_1fr] items-center gap-3">
                   <dt className="text-sm text-muted-foreground capitalize">{replica}</dt>
-                  <dd className="flex min-h-10 flex-wrap gap-2" data-replica={replica}>
+                  <dd className="flex min-h-10 flex-wrap items-center gap-2" data-replica={replica}>
                     {snapshot.items.map((item) => (
                       <span
                         key={item.id}
@@ -155,17 +179,27 @@ function Algorithm(props: { name: string; summary: string; replay?: Replay; step
                         {item.value}
                       </span>
                     ))}
+                    {snapshot.items.length === 0 ? (
+                      <em className="text-sm text-muted-foreground not-italic">Empty list</em>
+                    ) : null}
                   </dd>
                 </div>
               ))}
             </dl>
-            <p className="text-sm text-muted-foreground">
-              {sameVisibleOrder(orders) ? "Same visible order" : "Different visible order"}
-            </p>
+            {failed ? (
+              <p className="text-sm text-destructive">
+                Stopped at step {reached + 1}. {stops ?? failed}
+              </p>
+            ) : (
+              <p className="text-sm">
+                {sameVisibleOrder(orders)
+                  ? "Alice and Bob see the same list."
+                  : "Alice and Bob see different lists."}
+                {current.outcome.type === "assertion_passed" ? " The check passed." : ""}
+              </p>
+            )}
           </>
-        ) : (
-          <p className="text-sm text-muted-foreground">Loading the Rust module</p>
-        )}
+        ) : null}
       </SurfaceContent>
     </Surface>
   );

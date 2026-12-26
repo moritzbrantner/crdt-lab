@@ -7,7 +7,9 @@ test("the journeys reach every address and use every action", () => {
   const { journeys, pairs } = planJourneys();
   const covered = [...pairs].map((pair) => pair.split(" | ") as [string, string]);
   const screens = new Set(covered.map(([screen]) => screen));
-  expect([...screens].sort()).toEqual([...Object.keys(addresses), "/ with a conflict"].sort());
+  expect([...screens].sort()).toEqual(
+    [...Object.keys(addresses), "/ conflict", "/ settled"].sort(),
+  );
   expect(new Set(covered.map(([, action]) => action))).toEqual(new Set(events.map(name)));
   expect(journeys.length).toBeLessThan(12);
 });
